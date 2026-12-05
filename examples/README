@@ -1,0 +1,13 @@
+Sample modules. Unless noted, each file holds one GF(q)G-module of
+dimension d, named dim-d-field-q, and is read by
+
+   M := eval Read ("examples/dim-37-field-16");
+
+Exceptions:
+  list-96-dim-8-field-3      a sequence of 96 modules of dimension 8 over GF(3)
+                             (eval Read gives the sequence)
+  group-dim-104-field-2      a matrix group of degree 104 over GF(2), not a module
+                             (G := eval Read (...); M := GModule (G);)
+  script-dim-12-24-field-2   a script defining modules N (dimension 12) and
+                             M (dimension 24) over GF(2); use load, not eval Read
+  paper-example              a script: the intersection example of the paper

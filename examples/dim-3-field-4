@@ -1,0 +1,9 @@
+GModule(MatrixGroup<4, GF(2, 2) |
+    DiagonalMatrix(GF(2, 2), [W^2, W^2, W, W]) where W := GF(2, 2).1,
+    Matrix(GF(2, 2), 4, 4, [ 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 1 ] 
+    where W := GF(2, 2).1),
+    Matrix(GF(2, 2), 4, 4, [ 1, 0, 0, 0, 0, 1, 0, W^2, 0, 0, 1, 0, 0, 0, 0, 1 ] 
+    where W := GF(2, 2).1) >, [ MatrixAlgebra(GF(2, 2), 3) |
+DiagonalMatrix(GF(2, 2), [W^2, W^2, W]) where W := GF(2, 2).1,
+Matrix(GF(2, 2), 3, 3, [ 1, 0, 0, 0, 1, 1, 0, 0, 1 ] where W := GF(2, 2).1),
+Matrix(GF(2, 2), 3, 3, [ 1, 0, 0, 0, 1, W^2, 0, 0, 1 ] where W := GF(2, 2).1)])

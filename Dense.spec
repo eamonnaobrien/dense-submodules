@@ -1,0 +1,12 @@
+{
+findbsgslmg.m
+modextfns.m
+basics.m
+identify-cases.m
+semisimple.m
+HomJHomQgeneral.m
+main.m
+loewy3.m
+construct-examples.m
+tests.m
+}
