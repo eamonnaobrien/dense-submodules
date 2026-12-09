@@ -1,5 +1,5 @@
-// construct 144 representations for PSL(2, 16) 
-// investigate some 
+// construct 144 representations for PSL(2, 16)  
+// construct dense sets for some of these 
 
 AttachSpec ("Dense.spec");
 load "tests/find-loewy-modules.m";
