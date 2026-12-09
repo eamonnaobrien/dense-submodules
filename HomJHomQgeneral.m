@@ -20,18 +20,23 @@ freeze;
 //     processed, so that A and B are isomorphic as K-modules.
 //  4. If few points need be processed, they are processed directly and the
 //     result is dense. With ExclusionRule (the default, paper end of Sec
-//     3.3) these are, for each normalised mu, the points (lambda, mu) for
-//     lambda in a basis of L(mu) (or with lambda and mu interchanged), and
-//     "few" means at most (StabilityCount + 1) * SolutionsLimit = 150, the
+//     3.3) these are points of V_G whose outer products lambda^tr mu span
+//     those of all points of V_G (SpanPoints), and "few" means at most (StabilityCount + 1) * SolutionsLimit = 150, the
 //     least number that sampling processes; otherwise they are all of V_G,
 //     and "few" means at most 3 * (StabilityCount + 1) * SolutionsLimit
 //     = 450. An explicit SmallVarietyLimit >= 0 replaces either bound.
-//     Otherwise points are sampled until K = G, or the order of K is unchanged for StabilityCount samples, or V_G is
-//     exhausted. In the second case K-side equations are built (with the
+//     Otherwise points are sampled until K = G, or the order of K is
+//     unchanged for StabilityCount samples, or V_G is exhausted, or (with
+//     ExclusionRule) the outer products of the points sampled span a space
+//     of the largest possible dimension, so that V_K = V_G. With
+//     ExclusionRule, a sampled point is processed only if its outer product
+//     enlarges the span of those already processed, and K is not recomputed
+//     after a sample that adds no module (it is unchanged).
+//     In the second case K-side equations are built (with the
 //     SAME bases w1_matrix, Isom1, w2_matrix, Isom2 as on the G side) and
 //     their normalised variety V_K is computed. V_K is a subset of V_G;
 //     the submodules for the points of V_G \ V_K (with ExclusionRule, only
-//     lambda in a basis of a complement to L_K(mu) in L(mu)) are added, and
+//     those given by SpanPoints, taking V_K as covered) are added, and
 //     then K is the closure of G (paper, Lemma 3.9 and end of Sec 3.3).
 //     If |K| (known from LMGOrder during sampling) exceeds MaxOrderForExt,
 //     no presentation of K is attempted, and the points of V_G are
@@ -501,86 +506,67 @@ end function;
 // =====================================================================
 
 // ---------------------------------------------------------------------
-// Exclusion rule (default; paper, end of Sec 3.3). For a fixed vector on the enumerated side
-// (mu, say), the solutions lambda form an F_1-subspace L(mu). If one
-// (lambda, mu)-module is preserved for each lambda in an F_1-basis of
-// L(mu), then by bilinearity (lambda, mu) lies in V_K for every lambda in
-// L(mu), so every such module is preserved (Lemma 3.8). So only a basis of
-// each L(mu) need be processed; in the completion step, only a basis of
-// L_G(mu) modulo L_K(mu).
+// Reduction (paper, end of Sec 3.3; option ExclusionRule). Write a point
+// p = (lambda, mu) of V_G in F-coordinates, and let o(p) = lambda^tr * mu,
+// an (m e) x (n f) matrix; the equations of V_G are <mat, o(p)> = 0 for mat
+// in mats. If S is a set of points of V_G such that the o(p) for p in S
+// span the same space as the o(p) for all p in V_G, and one (lambda,
+// mu)-module is preserved for each point of S, then the K-side equations
+// vanish on every o(p), p in V_G, so V_K = V_G (Lemma 3.8). So only the
+// points of such an S need be processed. Since span(mats) annihilates
+// every o(p), the span has dimension at most target = m e n f - rank(mats);
+// if the span of the o(p) for the points processed reaches target, then
+// V_K = V_G without computing Ext_K.
 // ---------------------------------------------------------------------
 
-// matrix of multiplication by w on the coordinates of E over F with respect
-// to the basis 1, w, ..., w^(e-1) (row vectors), as used in ProcessIndices
-function MultiplicationMatrix (F, E, w)
-   e := Degree (E) div Degree (F);
-   if e eq 1 then return IdentityMatrix (F, 1); end if;
-   c := Coefficients (MinimalPolynomial (w, F));     // constant term first
-   C := ZeroMatrix (F, e, e);
-   for r in [1..e - 1] do C[r, r + 1] := 1; end for;
-   for s in [1..e] do C[e, s] := -c[s]; end for;
-   return C;
+// o(p) as a sequence, row by row; p has m e coordinates for lambda first
+function OuterVector (F, me, v)
+   return Eltseq (Matrix (F, me, 1, v[1..me]) * Matrix (F, 1, #v - me, v[me + 1..#v]));
 end function;
 
-// the subspace S + F_i v, where W is multiplication by a primitive element
-// of F_i on each block of size b
-function FSpanAdd (S, v, W, b)
-   vecs := [v];
-   x := v;
-   for r in [2..b] do x := x * W; Append (~vecs, x); end for;
-   return S + sub< Generic (S) | vecs >;
+// the points of a piece P of the listed variety V whose o(p) span those of
+// all points of P
+function PieceCandidates (V, P)
+   return [V`lamfirst select Eltseq (c) cat P[2] else P[2] cat Eltseq (c) :
+           c in [P[3]] cat [P[3] + P[4][i] : i in [1..Nrows (P[4])]]];
 end function;
 
-// points of the listed variety VG whose modules imply all others, as in
-// the exclusion rule; if VK is a listed variety (same enumerated side),
-// then the points of VK are taken as already covered
-function ExclusionPoints (VG, W, b, VK)
+// Points of the listed variety VG whose o(p), together with those of all
+// points of VK (a listed subvariety, or false), span the o(p) for all points
+// of VG. Stop when the span reaches dimension target; if more than maxPts
+// points are needed, return false as second value.
+function SpanPoints (VG, VK, me, target, maxPts)
    F := VG`F;
-   GroupPieces := function (V)
-      A := AssociativeArray ();
-      for P in V`pieces do
-         k := Sprint (P[2]);
-         ok, L := IsDefined (A, k);
-         if not ok then L := [* *]; end if;
-         Append (~L, P);
-         A[k] := L;
+   if #VG`pieces eq 0 then return [], true; end if;
+   U := VectorSpace (F, #OuterVector (F, me, PieceCandidates (VG, VG`pieces[1])[1]));
+   Sp := sub< U | >;
+   if Type (VK) ne BoolElt then
+      for P in VK`pieces do
+         for v in PieceCandidates (VK, P) do
+            o := U ! OuterVector (F, me, v);
+            if o notin Sp then Sp +:= sub< U | o >; end if;
+         end for;
       end for;
-      return A;
-   end function;
-   Candidates := func< P | [P[3]] cat [P[3] + P[4][i] : i in [1..Nrows (P[4])]] >;
-
-   AG := GroupPieces (VG);
-   AK := Type (VK) eq BoolElt select AssociativeArray () else GroupPieces (VK);
-   pts := {};
-   for k in Keys (AG) do
-      L := AG[k];
-      fixed := L[1][2];
-      U := VectorSpace (F, Ncols (L[1][3]));
-      S := sub< U | >;
-      ok, LK := IsDefined (AK, k);
-      if ok then
-         for P in LK do
-            for c in Candidates (P) do S := FSpanAdd (S, U ! c, W, b); end for;
-         end for;
-      end if;
-      for P in L do
-         for c0 in Candidates (P) do
-            c := U ! c0;
-            if c notin S then
-               Include (~pts, VG`lamfirst select Eltseq (c) cat fixed
-                                         else fixed cat Eltseq (c));
-               S := FSpanAdd (S, c, W, b);
-            end if;
-         end for;
+   end if;
+   pts := [];
+   for P in VG`pieces do
+      if Dimension (Sp) eq target then break; end if;
+      for v in PieceCandidates (VG, P) do
+         o := U ! OuterVector (F, me, v);
+         if o notin Sp then
+            Sp +:= sub< U | o >;
+            Append (~pts, v);
+            if #pts gt maxPts then return pts, false; end if;
+         end if;
       end for;
    end for;
-   return pts;
+   return pts, true;
 end function;
 
 // EnumerationLimit: V_G is listed only if the smaller of the numbers of
 // normalised lambda and mu is at most this; otherwise its points are
 // sampled directly, and V_K = V_G is decided by SameSpan.
-// ExclusionRule: see ExclusionPoints.
+// ExclusionRule: process only points given by SpanPoints (see above).
 // MaxOrderForExt: in the completion step, no presentation of K (and so no
 // Ext_K) is attempted if |K| exceeds this; the remaining points of V_G are
 // processed instead. (For very large K, constructing a base can take
@@ -636,15 +622,12 @@ function HomJHomQCase_General (M : MaxBasicOrbit := 10^6,
    w1 := PrimitiveElement (E1);
    w2 := PrimitiveElement (E2);
 
-   // exclusion rule: the points of a listed variety that must be processed
-   ExclPts := function (VG, VK)
-      if VG`lamfirst then
-         W := DiagonalJoin ([MultiplicationMatrix (F, E1, w1) : i in [1..m]]);
-         return ExclusionPoints (VG, W, e, VK);
-      else
-         W := DiagonalJoin ([MultiplicationMatrix (F, E2, w2) : j in [1..n]]);
-         return ExclusionPoints (VG, W, f, VK);
-      end if;
+   // the reduction: points whose modules imply the rest (see SpanPoints)
+   rankC := #mats eq 0 select 0 else
+            Rank (Matrix (F, [Eltseq (Matrix (F, x)) : x in mats]));
+   target := m * e * n * f - rankC;
+   ExclPts := function (VG, VK, maxPts)
+      return SpanPoints (VG, VK, m * e, target, maxPts);
    end function;
    Ulist := {};
    U_isom := {};
@@ -688,17 +671,17 @@ function HomJHomQCase_General (M : MaxBasicOrbit := 10^6,
    end function;
 
    // 4. process everything, or sample and then complete.
-   // Sampling processes at least (StabilityCount + 1) samples of up to
-   // SolutionsLimit points, and then needs Ext for K. Processing the whole
+   // Sampling that reaches the completion step examines at least
+   // (StabilityCount + 1) samples of up to SolutionsLimit points, and then
+   // needs K and Ext for K. Processing the whole
    // variety avoids the cohomology of K, but gives a dense set of size #V.
    // Default (SmallVarietyLimit = -1): process everything only if #V is at
    // most 3 times the largest number of points sampling must process.
-   // With the exclusion rule, the decision is based on the number of points
-   // the rule needs, not on #V: by default these are processed directly
+   // With ExclusionRule, the decision is based on the number of points
+   // SpanPoints needs, not on #V: by default these are processed directly
    // only if there are at most (StabilityCount + 1) * SolutionsLimit of
-   // them, the least number that sampling processes (paper, Sec 5). (That
-   // number is at least the number of enumerated vectors with a solution,
-   // so it is computed only if that is within the limit.) An explicit
+   // them, the least number that sampling processes (paper, Sec 5);
+   // SpanPoints stops as soon as it needs more. An explicit
    // SmallVarietyLimit >= 0 applies in both cases.
    if SmallVarietyLimit lt 0 then
       ruleLimit := (StabilityCount + 1) * SolutionsLimit;
@@ -708,17 +691,14 @@ function HomJHomQCase_General (M : MaxBasicOrbit := 10^6,
    end if;
    direct := false;
    if listed and ExclusionRule then
-      if #{Sprint (P[2]) : P in V`pieces} le ruleLimit then
-         pts := ExclPts (V, false);
-         direct := #pts le ruleLimit;
-      end if;
+      pts, direct := ExclPts (V, false, ruleLimit);
    elif listed then
       direct := nV le SmallVarietyLimit;
    end if;
    if direct then
-      vprint Dense, 1: "Process all points of V_G";
+      vprint Dense, 1: "Process the points of V_G directly";
       if ExclusionRule then
-         vprintf Dense, 1: "Exclusion rule: %o of the %o points of V_G processed\n", #pts, nV;
+         vprintf Dense, 1: "Reduction: %o of the %o points of V_G processed\n", #pts, nV;
          ProcessIndices (pts, ~Ulist, ~U_isom, ~first);
       else
          ProcessIndices ({1..nV}, ~Ulist, ~U_isom, ~first);
@@ -731,7 +711,11 @@ function HomJHomQCase_General (M : MaxBasicOrbit := 10^6,
       orderG := LMGOrder (ActionGroup (M));
       UlistSnapshot := Ulist;  U_isomSnapshot := U_isom;
       stableRuns := 0;  prevOrder := -1;
+      nStab := 0;  nSkipped := 0;
       complete := false;
+      // the span of the o(p) for the points processed (see SpanPoints)
+      UO := VectorSpace (F, m * e * n * f);
+      SpanS := sub< UO | >;
 
       repeat
          nremaining := listed select nV - #used else 1;
@@ -763,25 +747,60 @@ function HomJHomQCase_General (M : MaxBasicOrbit := 10^6,
                if pick notin used then Include (~draw, pick); end if;
             end while;
          end if;
-         ProcessIndices (draw, ~Ulist, ~U_isom, ~first);
          used join:= draw;
-
-         newOrder := LMGOrder (CurrentK (Ulist, U_isom));
-         vprintf Dense, 2: "Sampled %o points, %o in all; |K| = %o\n", #draw, #used, newOrder;
-         if newOrder eq orderG then
-            vprintf Dense, 1: "Sampling: K = G after %o points\n", #used;
-            UlistSnapshot := Ulist;  U_isomSnapshot := U_isom;
-            complete := true;
-            break;
-         end if;
-         if newOrder eq prevOrder then
-            stableRuns +:= 1;
+         if ExclusionRule then
+            // process only the points whose o(p) enlarge the span: if o(p)
+            // is in the span, then p is in V_K for the current K (paper,
+            // Lemma 3.10), so its module cannot reduce K
+            newPts := [];
+            for idx in draw do
+               v := Type (idx) eq RngIntElt select VarietyPoint (V, idx) else idx;
+               o := UO ! OuterVector (F, m * e, v);
+               if o notin SpanS then
+                  SpanS +:= sub< UO | o >;
+                  Append (~newPts, idx);
+               end if;
+            end for;
+            ProcessIndices (newPts, ~Ulist, ~U_isom, ~first);
+            vprintf Dense, 2: "Sampled %o points, %o enlarge the span (dimension %o of at most %o)\n",
+               #draw, #newPts, Dimension (SpanS), target;
+            if Dimension (SpanS) eq target then
+               vprintf Dense, 1: "Sampling: after %o points, their outer products span a space of the largest possible dimension %o, so V_K = V_G\n", #used, target;
+               UlistSnapshot := Ulist;  U_isomSnapshot := U_isom;
+               complete := true;
+               break;
+            end if;
+            // no new module, so K is unchanged and need not be recomputed
+            unchanged := #newPts eq 0 and prevOrder ne -1;
          else
-            stableRuns := 0;
-            UlistSnapshot := Ulist;  U_isomSnapshot := U_isom;
+            ProcessIndices (draw, ~Ulist, ~U_isom, ~first);
+            unchanged := false;
          end if;
-         prevOrder := newOrder;
+
+         if unchanged then
+            stableRuns +:= 1;
+            nSkipped +:= 1;
+         else
+            newOrder := LMGOrder (CurrentK (Ulist, U_isom));
+            nStab +:= 1;
+            vprintf Dense, 2: "Sampled %o points, %o in all; |K| = %o\n", #draw, #used, newOrder;
+            if newOrder eq orderG then
+               vprintf Dense, 1: "Sampling: K = G after %o points\n", #used;
+               UlistSnapshot := Ulist;  U_isomSnapshot := U_isom;
+               complete := true;
+               break;
+            end if;
+            if newOrder eq prevOrder then
+               stableRuns +:= 1;
+            else
+               stableRuns := 0;
+               UlistSnapshot := Ulist;  U_isomSnapshot := U_isom;
+            end if;
+            prevOrder := newOrder;
+         end if;
       until stableRuns ge StabilityCount;
+      vprintf Dense, 1: "Sampling: %o points sampled, %o stabiliser computations (%o skipped)\n",
+         #used, nStab, nSkipped;
 
       // drop submodules from samples that did not change K
       Ulist := UlistSnapshot;  U_isom := U_isomSnapshot;
@@ -816,8 +835,8 @@ function HomJHomQCase_General (M : MaxBasicOrbit := 10^6,
             end if;
             vprint Dense, 1: "Cannot construct the K-side equations; process all remaining points of V_G";
             if ExclusionRule then
-               pts := ExclPts (V, false);
-               vprintf Dense, 1: "Exclusion rule: %o of the %o points of V_G processed\n", #pts, nV;
+               pts := ExclPts (V, false, Infinity ());
+               vprintf Dense, 1: "Reduction: %o of the %o points of V_G processed\n", #pts, nV;
                ProcessIndices (pts, ~Ulist, ~U_isom, ~first);
             else
                ProcessIndices ({1..nV} diff used, ~Ulist, ~U_isom, ~first);
@@ -836,8 +855,8 @@ function HomJHomQCase_General (M : MaxBasicOrbit := 10^6,
                vprintf Dense, 1: "V_K has %o points; process the %o points of V_G not in V_K\n", VK`size, nV - VK`size;
                if VK`size lt nV then
                   if ExclusionRule then
-                     pts := ExclPts (V, VK);
-                     vprintf Dense, 1: "Exclusion rule: %o of the %o points of V_G not in V_K processed\n",
+                     pts := ExclPts (V, VK, Infinity ());
+                     vprintf Dense, 1: "Reduction: %o of the %o points of V_G not in V_K processed\n",
                         #pts, nV - VK`size;
                      ProcessIndices (pts, ~Ulist, ~U_isom, ~first);
                   else

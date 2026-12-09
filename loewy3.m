@@ -251,8 +251,8 @@ is not invariant under the stabiliser of the spaces found so far; this gives
 a smaller set, but its cost grows rapidly with the dimension of M. Set
 InvariantTestLimit to 0 never to apply the test. If ExclusionRule is true (the
 default), then where the points of a variety V_G would be processed one by one,
-only enough points are processed for their (lambda, mu)-modules to imply the
-rest by bilinearity}
+only points whose outer products span those of all points of V_G are
+processed; their (lambda, mu)-modules imply the rest}
 
    l := LoewyLength (M);
    vprintf Dense, 1: "DenseSubmodules: dimension %o, Loewy length %o\n", Dimension (M), l;

@@ -1,6 +1,6 @@
 freeze;
 
-// tests.m -- test suite
+// tests.m -- regression suite
 //
 //    results := RunAllTests (2);
 //    results := RunAllTests (3 : LowerOrder := 48);
@@ -136,7 +136,7 @@ ExclusionRule is passed on to DenseSubmodules and LoewyLength2}
          M := builder ();
          status := TestCompletionStep (name, M : SubLimit := SubLimit,
                             ExclusionRule := ExclusionRule);
-       catch err
+      catch err
          status := "ERROR: " cat Sprint (err`Object);
       end try;
       "RESULT:", name, "--", status;
