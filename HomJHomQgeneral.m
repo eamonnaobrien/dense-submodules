@@ -21,7 +21,8 @@ freeze;
 //  4. If few points need be processed, they are processed directly and the
 //     result is dense. With ExclusionRule (the default, paper end of Sec
 //     3.3) these are points of V_G whose outer products lambda^tr mu span
-//     those of all points of V_G (SpanPoints), and "few" means at most (StabilityCount + 1) * SolutionsLimit = 150, the
+//     those of all points of V_G (SpanPoints), and "few" means at most 
+//     (StabilityCount + 1) * SolutionsLimit = 150, the
 //     least number that sampling processes; otherwise they are all of V_G,
 //     and "few" means at most 3 * (StabilityCount + 1) * SolutionsLimit
 //     = 450. An explicit SmallVarietyLimit >= 0 replaces either bound.
