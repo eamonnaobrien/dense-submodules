@@ -27,20 +27,20 @@ function AsSubmoduleOf (M, U)
 end function;
 
 // =====================================================================
-// General case of Loewy length 2 (paper, Sec 3.4): V/J(V) or J(V) is not
+// General case of Loewy length 2 (paper, Sec 3.5): V/J(V) or J(V) is not
 // homogeneous.
-//   DenseT1Case -- J(V) homogeneous (Sec 3.4.1, Proposition 3.11)
-//   GeneralHom  -- J(V) not homogeneous (Sec 3.4.2, Lemma 3.12); reduces
+//   DenseT1Case -- J(V) homogeneous (Sec 3.5.1, Proposition 3.12)
+//   GeneralHom  -- J(V) not homogeneous (Sec 3.5.2, Lemma 3.13); reduces
 //                  to DenseT1Case on the quotients V / M_j
 // =====================================================================
 
-// J(V) homogeneous (paper, Sec 3.4.1).
+// J(V) homogeneous (paper, Sec 3.5.1).
 // For each homogeneous component H_i of Q = V/J, with inverse image W_i:
 //   if H_i has the same type as J: a dense set of W_i;
 //   otherwise: a dense set of T_i, the sum of the reducible indecomposable
 //   direct summands of W_i.
 // Together with a dense set of Soc(V), and the inverse images of a dense
-// set of V/J(V), this is dense in V (Proposition 3.11).
+// set of V/J(V), this is dense in V (Proposition 3.12).
 function DenseT1Case (M1 : SmallVarietyLimit := -1, LargeVarietyLimit := 100000,
       ExclusionRule := true)
 
@@ -85,7 +85,7 @@ function DenseT1Case (M1 : SmallVarietyLimit := -1, LargeVarietyLimit := 100000,
    return spaces, Sall;
 end function;
 
-// J(V) has t homogeneous components (paper, Sec 3.4.2)
+// J(V) has t homogeneous components (paper, Sec 3.5.2)
 function GeneralHom (M : SmallVarietyLimit := -1, LargeVarietyLimit := 100000,
       ExclusionRule := true)
 

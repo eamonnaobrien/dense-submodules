@@ -101,7 +101,7 @@ end function;
 
 // B with Ext(B,B) <> 0, and A2 not isomorphic to B with Ext(A2,B) <> 0:
 // BuildFacs3Test (B, B, A2, 1, 1, 1, 1) then has a component of Q of the
-// same type as J (paper Sec 3.4.1, case A_i = B).
+// same type as J (paper Sec 3.5.1, case A_i = B).
 
 function FindSelfExtTriple (p : LowerOrder := 2, OrderLimit := 200)
    for ord in [LowerOrder..OrderLimit] do
@@ -124,7 +124,7 @@ end function;
 
 // A not iso A2, B1 not iso B2, and all four of Ext(A,B1), Ext(A,B2),
 // Ext(A2,B1), Ext(A2,B2) nonzero: input for BuildGluedT2Test (paper
-// Sec 3.4.2, the example showing T_0 is needed).
+// Sec 3.5.2, the example showing T_0 is needed).
 
 function FindGluedQuadruple (p : LowerOrder := 2, OrderLimit := 200)
    for ord in [LowerOrder..OrderLimit] do
@@ -319,7 +319,7 @@ function BuildT2FullTest (A1, B1, A2, B2, m1, n1, m2, n2,
    return M, injs, projs, coupled1, coupled2;
 end function;
 
-// Glued t=2 example (paper Sec 3.4.2): a generic extension of A + A2 by
+// Glued t=2 example (paper Sec 3.5.2): a generic extension of A + A2 by
 // B1 + B2, chosen so that M/B2 and M/B1 have irreducible socles B1 and
 // B2. Then every element of the lifted dense sets of M/B2 and M/B1
 // contains J(M), so a dense set of J(M) must be added explicitly.

@@ -4,7 +4,7 @@ freeze;
 //
 // Case: J = JacobsonRadical(M) and Q := M/J are both homogeneous, with
 // m := #indecomposable summands of Q > 1 and n := #indecomposable
-// summands of J >= 1 (paper, Sec 3.3; n = 1 is the case J irreducible,
+// summands of J >= 1 (paper, Sec 3.3 and 3.4; n = 1 is the case J irreducible,
 // Sec 3.2 when Q is homogeneous).
 //
 // Outline (HomJHomQCase_General):
@@ -19,10 +19,9 @@ freeze;
 //     are isomorphic, a second complement is added for the first point
 //     processed, so that A and B are isomorphic as K-modules.
 //  4. If few points need be processed, they are processed directly and the
-//     result is dense. With ExclusionRule (the default, paper end of Sec
-//     3.3) these are points of V_G whose outer products lambda^tr mu span
-//     those of all points of V_G (SpanPoints), and "few" means at most 
-//     (StabilityCount + 1) * SolutionsLimit = 150, the
+//     result is dense. With ExclusionRule (the default, paper Lemma
+//     3.10) these are points of V_G whose outer products lambda^tr mu span
+//     those of all points of V_G (SpanPoints), and "few" means at most (StabilityCount + 1) * SolutionsLimit = 150, the
 //     least number that sampling processes; otherwise they are all of V_G,
 //     and "few" means at most 3 * (StabilityCount + 1) * SolutionsLimit
 //     = 450. An explicit SmallVarietyLimit >= 0 replaces either bound.
@@ -38,7 +37,7 @@ freeze;
 //     their normalised variety V_K is computed. V_K is a subset of V_G;
 //     the submodules for the points of V_G \ V_K (with ExclusionRule, only
 //     those given by SpanPoints, taking V_K as covered) are added, and
-//     then K is the closure of G (paper, Lemma 3.9 and end of Sec 3.3).
+//     then K is the closure of G (paper, Lemma 3.10 and Sec 3.4, Step 5).
 //     If |K| (known from LMGOrder during sampling) exceeds MaxOrderForExt,
 //     no presentation of K is attempted, and the points of V_G are
 //     processed as above if V_G is listed.
@@ -507,13 +506,13 @@ end function;
 // =====================================================================
 
 // ---------------------------------------------------------------------
-// Reduction (paper, end of Sec 3.3; option ExclusionRule). Write a point
+// Reduction (paper, Lemma 3.10 and Sec 3.4; option ExclusionRule). Write a point
 // p = (lambda, mu) of V_G in F-coordinates, and let o(p) = lambda^tr * mu,
 // an (m e) x (n f) matrix; the equations of V_G are <mat, o(p)> = 0 for mat
 // in mats. If S is a set of points of V_G such that the o(p) for p in S
 // span the same space as the o(p) for all p in V_G, and one (lambda,
 // mu)-module is preserved for each point of S, then the K-side equations
-// vanish on every o(p), p in V_G, so V_K = V_G (Lemma 3.8). So only the
+// vanish on every o(p), p in V_G, so V_K = V_G (Lemmas 3.8, 3.10). So only the
 // points of such an S need be processed. Since span(mats) annihilates
 // every o(p), the span has dimension at most target = m e n f - rank(mats);
 // if the span of the o(p) for the points processed reaches target, then
