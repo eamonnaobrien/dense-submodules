@@ -84,3 +84,4 @@ magma tests/table1.m > table1.log
 | `examples` | sample modules, named `dim-d-field-q`; see `examples/README` |
 | `tests` | `table1.m`, which regenerates Table 1, with `table-examples.m` and `find-loewy-modules.m`; `run-loewy-examples.m`; `run-examples.sh`, which runs the modules in `examples` |
 
+December 2026 
