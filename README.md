@@ -2,7 +2,7 @@
 
 Magma code accompanying
 
-> C.R. Leedham-Green and E.A. O'Brien, *Constructing a dense set of submodules*, preprint, 2026.
+> C.R. Leedham-Green and E.A. O'Brien, *Constructing a dense set of submodules*, preprint, 2026. https://arxiv.org/abs/2612.17763
 
 Let G be a subgroup of GL(d, q) and V its natural module. A set S of
 G-submodules of V is *dense* if every element of GL(V) that preserves each
